@@ -68,6 +68,46 @@ bool _usesNativeMenu(WidgetTester tester) => tester
     .useNative;
 
 void main() {
+  testWidgets('uses the native menu except on narrow iOS portrait layouts', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(393, 852);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+
+      bool? shouldUseNative;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              shouldUseNative = shouldUseNativeLiquidGlassDropdown(context);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      expect(shouldUseNative, isFalse);
+
+      tester.view.physicalSize = const Size(852, 393);
+      await tester.pumpAndSettle();
+      expect(shouldUseNative, isTrue);
+
+      tester.view.physicalSize = const Size(768, 1024);
+      await tester.pumpAndSettle();
+      expect(shouldUseNative, isTrue);
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      tester.view.physicalSize = const Size(393, 852);
+      await tester.pumpAndSettle();
+      expect(shouldUseNative, isTrue);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
   testWidgets('usa il fallback nel modulo iPhone verticale', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     try {

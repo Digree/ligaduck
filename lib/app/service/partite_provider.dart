@@ -104,6 +104,31 @@ class PartiteProvider with ChangeNotifier {
     }
   }
 
+  Future<void> importaPartite(
+    String campionato,
+    String idGiornata,
+    String jsonBody,
+  ) async {
+    final response = await http.post(
+      Uri.parse(
+        '${Env.apiUrl}/${Uri.encodeComponent(campionato)}/import/partita/'
+        '${Uri.encodeComponent(idGiornata)}',
+      ),
+      headers: {'Content-Type': 'application/json; charset=utf-8'},
+      body: jsonBody,
+    );
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final dettaglio = response.body.trim();
+      throw Exception(
+        'Errore importazione (${response.statusCode})'
+        '${dettaglio.isEmpty ? '' : ': $dettaglio'}',
+      );
+    }
+
+    _cache.invalidate('partite_${campionato}_$idGiornata');
+  }
+
   Future<List<TipoEvento>> fetchEventi() async {
     try {
       final response = await http.get(

@@ -878,7 +878,11 @@ class _AddGiocatoriPageState extends State<AddGiocatoriPage> {
     try {
       final List<XFile> files = await openFiles(
         acceptedTypeGroups: [
-          XTypeGroup(label: 'CSV', extensions: ['csv']),
+          XTypeGroup(
+            label: 'CSV',
+            extensions: ['csv'],
+            uniformTypeIdentifiers: ['public.comma-separated-values-text'],
+          ),
         ],
       );
 

@@ -515,6 +515,13 @@ class _CompetizioneHomePageState extends State<CompetizioneHomePage>
                                         'calendar.badge.plus',
                                       ),
                                     ),
+                                    const LiquidGlassMenuItem(
+                                      id: 'import_matches',
+                                      title: 'Importa partite da JSON',
+                                      icon: NativeLiquidGlassIcon.sfSymbol(
+                                        'doc.text',
+                                      ),
+                                    ),
                                     if (_isClassificaGironi())
                                       const LiquidGlassMenuItem(
                                         id: 'configure_groups',
@@ -530,6 +537,8 @@ class _CompetizioneHomePageState extends State<CompetizioneHomePage>
                                         _pickAndProcessCsvFile();
                                       case 'create_day':
                                         _showCreaGiornataDialog();
+                                      case 'import_matches':
+                                        _showImportaPartiteDialog();
                                       case 'configure_groups':
                                         _showConfiguraGironiDialog();
                                     }
@@ -2981,10 +2990,7 @@ class _CompetizioneHomePageState extends State<CompetizioneHomePage>
   /// Popup con la lista delle partite della giornata: orario modificabile
   /// singolarmente per ogni partita oppure applicabile a tutte insieme.
   Future<void> _showModificaOrariDialog(String idGiornata) async {
-    final partiteProvider = Provider.of<PartiteProvider>(
-      context,
-      listen: false,
-    );
+    final partiteProvider = Provider.of<PartiteProvider>(context, listen: false);
     final partiteOriginali = await partiteProvider.fetchPartite(
       widget.campionato,
       idGiornata,
@@ -5475,80 +5481,214 @@ class _CompetizioneHomePageState extends State<CompetizioneHomePage>
       backgroundColor: Colors.blueAccent.withOpacity(0.8),
       context: context,
       builder: (BuildContext context) {
-        return Container(
-          padding: EdgeInsets.all(16),
-          height: _isClassificaGironi() ? 420 : 350,
-          width: 500,
-          child: Column(
-            children: [
-              Padding(
-                padding: EdgeInsets.only(top: 20, bottom: 16),
-                child: Center(
-                  child: Text(
-                    'Carica un file CSV con il calendario oppure inserisci manualmente una giornata e le partite',
-                    style: TextStyle(color: Colors.white),
-                    textAlign: TextAlign.center,
+        return SafeArea(
+          child: SingleChildScrollView(
+            child: Container(
+              padding: EdgeInsets.all(16),
+              width: 500,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.only(top: 20, bottom: 16),
+                    child: Center(
+                      child: Text(
+                        'Carica un CSV, crea una giornata oppure importa partite da JSON',
+                        style: TextStyle(color: Colors.white),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blueAccent.withOpacity(0.1),
-                ),
-                icon: Icon(Icons.upload, color: Colors.white),
-                label: Text(
-                  'Carica CSV',
-                  style: TextStyle(color: Colors.white),
-                ),
-                onPressed: () async {
-                  await _pickAndProcessCsvFile();
-                },
-              ),
-              SizedBox(height: 16),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blueAccent.withOpacity(0.1),
-                ),
-                icon: Icon(Icons.add, color: Colors.white),
-                label: Text(
-                  'Crea giornata',
-                  style: TextStyle(color: Colors.white),
-                ),
-                onPressed: () {
-                  Navigator.pop(context);
-                  _showCreaGiornataDialog();
-                },
-              ),
-              if (_isClassificaGironi()) ...[
-                SizedBox(height: 16),
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blueAccent.withOpacity(0.1),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.blueAccent.withOpacity(0.1),
+                    ),
+                    icon: Icon(Icons.upload, color: Colors.white),
+                    label: Text(
+                      'Carica CSV',
+                      style: TextStyle(color: Colors.white),
+                    ),
+                    onPressed: () async {
+                      await _pickAndProcessCsvFile();
+                    },
                   ),
-                  icon: Icon(Icons.groups, color: Colors.white),
-                  label: Text(
-                    'Configura gruppi',
-                    style: TextStyle(color: Colors.white),
+                  SizedBox(height: 16),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.blueAccent.withOpacity(0.1),
+                    ),
+                    icon: Icon(Icons.data_object, color: Colors.white),
+                    label: Text(
+                      'Importa partite da JSON',
+                      style: TextStyle(color: Colors.white),
+                    ),
+                    onPressed: () {
+                      Navigator.pop(context);
+                      _showImportaPartiteDialog();
+                    },
                   ),
-                  onPressed: () {
-                    Navigator.pop(context);
-                    _showConfiguraGironiDialog();
-                  },
-                ),
-              ],
-              Padding(
-                padding: EdgeInsets.only(top: 70.0),
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                  },
-                  child: Icon(Icons.close, color: Colors.blueAccent),
-                ),
+                  SizedBox(height: 16),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.blueAccent.withOpacity(0.1),
+                    ),
+                    icon: Icon(Icons.add, color: Colors.white),
+                    label: Text(
+                      'Crea giornata',
+                      style: TextStyle(color: Colors.white),
+                    ),
+                    onPressed: () {
+                      Navigator.pop(context);
+                      _showCreaGiornataDialog();
+                    },
+                  ),
+                  if (_isClassificaGironi()) ...[
+                    SizedBox(height: 16),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.blueAccent.withOpacity(0.1),
+                      ),
+                      icon: Icon(Icons.groups, color: Colors.white),
+                      label: Text(
+                        'Configura gruppi',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                      onPressed: () {
+                        Navigator.pop(context);
+                        _showConfiguraGironiDialog();
+                      },
+                    ),
+                  ],
+                  Padding(
+                    padding: EdgeInsets.only(top: 24.0),
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.pop(context);
+                      },
+                      child: Icon(Icons.close, color: Colors.blueAccent),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         );
       },
+    );
+  }
+
+  Future<void> _showImportaPartiteDialog() async {
+    final idGiornata = selectedGiornata;
+    if (idGiornata == null) {
+      _showMessage('Seleziona prima una giornata');
+      return;
+    }
+
+    final giornata = giornate_.where((g) => g.id == idGiornata).firstOrNull;
+    final partiteProvider = Provider.of<PartiteProvider>(
+      context,
+      listen: false,
+    );
+    var isSaving = false;
+    var jsonBody = '';
+    String? error;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => PopScope(
+          canPop: !isSaving,
+          child: AlertDialog(
+            title: const Text('Importa partite da JSON'),
+            content: SingleChildScrollView(
+              child: SizedBox(
+                width: 500,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Giornata: ${giornata?.giornata ?? idGiornata}'),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Incolla il JSON di una o più partite nel formato richiesto dal backend.',
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      onChanged: (value) => jsonBody = value,
+                      enabled: !isSaving,
+                      minLines: 5,
+                      maxLines: 10,
+                      decoration: InputDecoration(
+                        labelText: 'JSON',
+                        border: const OutlineInputBorder(),
+                        errorText: error,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: isSaving ? null : () => Navigator.pop(dialogContext),
+                child: const Text('Annulla'),
+              ),
+              TextButton(
+                onPressed: isSaving
+                    ? null
+                    : () async {
+                        try {
+                          final decoded = jsonDecode(jsonBody);
+                          if (decoded is! Map && decoded is! List) {
+                            throw const FormatException();
+                          }
+                        } on FormatException {
+                          setDialogState(() {
+                            error =
+                                'Inserisci un oggetto o un array JSON valido';
+                          });
+                          return;
+                        }
+
+                        setDialogState(() {
+                          error = null;
+                          isSaving = true;
+                        });
+                        try {
+                          await partiteProvider.importaPartite(
+                            widget.campionato,
+                            idGiornata,
+                            jsonBody,
+                          );
+                        } catch (e) {
+                          if (!dialogContext.mounted) return;
+                          setDialogState(() {
+                            isSaving = false;
+                            error = 'Importazione non riuscita: $e';
+                          });
+                          return;
+                        }
+
+                        if (!dialogContext.mounted || !mounted) return;
+                        Navigator.pop(dialogContext);
+                        _partiteCache.clear();
+                        _partiteWidgetCache.clear();
+                        _refreshData();
+                        _showMessage('Partite importate con successo');
+                      },
+                child: isSaving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Importa'),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -5895,6 +6035,7 @@ class _CompetizioneHomePageState extends State<CompetizioneHomePage>
       context: context,
       builder: (BuildContext context) {
         bool isWide = MediaQuery.of(context).size.width > 600;
+        final useNativeDropdown = shouldUseNativeLiquidGlassDropdown(context);
 
         return StatefulBuilder(
           builder: (context, setState) {
@@ -5986,6 +6127,7 @@ class _CompetizioneHomePageState extends State<CompetizioneHomePage>
                             Expanded(
                               flex: 1,
                               child: LiquidGlassDropdownButtonFormField<String>(
+                                useNative: useNativeDropdown,
                                 initialValue: selectedFase,
                                 isExpanded: true,
                                 decoration: InputDecoration(
@@ -6060,6 +6202,7 @@ class _CompetizioneHomePageState extends State<CompetizioneHomePage>
                         ),
                         SizedBox(height: 16),
                         LiquidGlassDropdownButtonFormField<String>(
+                          useNative: useNativeDropdown,
                           initialValue: selectedFase,
                           decoration: InputDecoration(
                             labelText: 'Fase',
@@ -6489,6 +6632,7 @@ class _CompetizioneHomePageState extends State<CompetizioneHomePage>
                                             LiquidGlassDropdownButtonFormField<
                                               int
                                             >(
+                                              useNative: useNativeDropdown,
                                               initialValue: partita['idHome'],
                                               decoration: InputDecoration(
                                                 labelText: 'Casa',
@@ -6571,6 +6715,7 @@ class _CompetizioneHomePageState extends State<CompetizioneHomePage>
                                             LiquidGlassDropdownButtonFormField<
                                               int
                                             >(
+                                              useNative: useNativeDropdown,
                                               initialValue: partita['idAway'],
                                               decoration: InputDecoration(
                                                 labelText: 'Trasferta',
@@ -6660,6 +6805,7 @@ class _CompetizioneHomePageState extends State<CompetizioneHomePage>
                                             LiquidGlassDropdownButtonFormField<
                                               int
                                             >(
+                                              useNative: useNativeDropdown,
                                               initialValue: partita['idHome'],
                                               isExpanded: true,
                                               decoration: InputDecoration(
@@ -6750,6 +6896,7 @@ class _CompetizioneHomePageState extends State<CompetizioneHomePage>
                                             LiquidGlassDropdownButtonFormField<
                                               int
                                             >(
+                                              useNative: useNativeDropdown,
                                               initialValue: partita['idAway'],
                                               isExpanded: true,
                                               decoration: InputDecoration(
@@ -7382,7 +7529,11 @@ class _CompetizioneHomePageState extends State<CompetizioneHomePage>
     try {
       final List<XFile> files = await openFiles(
         acceptedTypeGroups: [
-          XTypeGroup(label: 'CSV', extensions: ['csv']),
+          XTypeGroup(
+            label: 'CSV',
+            extensions: ['csv'],
+            uniformTypeIdentifiers: ['public.comma-separated-values-text'],
+          ),
         ],
       );
 

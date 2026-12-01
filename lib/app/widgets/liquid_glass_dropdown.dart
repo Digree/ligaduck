@@ -1,5 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:native_liquid_glass/native_liquid_glass.dart';
+
+bool shouldUseNativeLiquidGlassDropdown(BuildContext context) {
+  final media = MediaQuery.of(context);
+  return kIsWeb ||
+      defaultTargetPlatform != TargetPlatform.iOS ||
+      media.size.width > 600 ||
+      media.orientation != Orientation.portrait;
+}
 
 Color? _accent(Color? textColor, Widget? icon, Color? iconColor) {
   if (iconColor != null) return iconColor;

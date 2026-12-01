@@ -1,5 +1,4 @@
 import 'package:ligaduck/app/widgets/liquid_glass_dropdown.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:ligaduck/app/service/models/competizione.dart';
@@ -72,11 +71,7 @@ class _AddEventoModalPageState extends State<AddEventoModalPage>
   late TabController _tabController;
 
   bool get _useNativeDropdown {
-    final media = MediaQuery.of(context);
-    return kIsWeb ||
-        defaultTargetPlatform != TargetPlatform.iOS ||
-        media.size.width > 600 ||
-        media.orientation != Orientation.portrait;
+    return shouldUseNativeLiquidGlassDropdown(context);
   }
 
   @override

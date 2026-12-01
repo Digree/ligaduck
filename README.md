@@ -2,6 +2,13 @@
 
 A new Flutter project.
 
+## Importazione partite JSON
+
+Come amministratore, seleziona una giornata nella competizione e scegli
+**+ → Importa partite da JSON**. Incolla il JSON di una o più partite nel
+formato previsto dal backend: viene inviato senza modifiche a
+`POST /{campionato}/import/partita/{idGiornata}`.
+
 ## Effetti glass
 
 Su iOS 26 e versioni successive la barra di navigazione principale e i pulsanti glass dedicati usano i controlli Liquid Glass nativi di Apple (`native_liquid_glass`). Su versioni precedenti di iOS e sulle altre piattaforme restano attivi i widget Flutter esistenti.

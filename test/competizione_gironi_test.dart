@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ligaduck/app/config/models/global.dart' as globals;
 import 'package:ligaduck/app/competizione/competizione_home_page.dart';
 import 'package:ligaduck/app/competizione/elimination_bracket.dart';
 import 'package:ligaduck/app/service/giornate_provider.dart';
@@ -35,13 +36,33 @@ class _PartiteProvider extends PartiteProvider {
   _PartiteProvider(this.listaPartite);
 
   final List<Partita> listaPartite;
+  final List<String> importazioni = [];
+  String? importCampionato;
+  String? importGiornata;
+  bool importFallisce = false;
+  int fetchCount = 0;
 
   @override
   Future<List<Partita>> fetchPartite(
     String campionato,
     String idGiornata, {
     bool forceRefresh = false,
-  }) async => List.of(listaPartite);
+  }) async {
+    fetchCount++;
+    return List.of(listaPartite);
+  }
+
+  @override
+  Future<void> importaPartite(
+    String campionato,
+    String idGiornata,
+    String jsonBody,
+  ) async {
+    importCampionato = campionato;
+    importGiornata = idGiornata;
+    importazioni.add(jsonBody);
+    if (importFallisce) throw Exception('Errore backend');
+  }
 }
 
 class _SquadreProvider extends SquadreProvider {
@@ -89,6 +110,7 @@ Future<void> _apriCompetizione(
   String? classifica = 'Gironi',
   double larghezza = 580,
   Map<String, dynamic>? tabellone,
+  _PartiteProvider? partiteProvider,
 }) async {
   tester.view.physicalSize = Size(larghezza, 1300);
   tester.view.devicePixelRatio = 1;
@@ -110,7 +132,7 @@ Future<void> _apriCompetizione(
           ),
         ),
         ChangeNotifierProvider<PartiteProvider>(
-          create: (_) => _PartiteProvider(partite),
+          create: (_) => partiteProvider ?? _PartiteProvider(partite),
         ),
         ChangeNotifierProvider<SquadreProvider>(
           create: (_) => _SquadreProvider(),
@@ -152,6 +174,56 @@ void main() {
     Girone(nome: 'B', idSquadre: [3]),
   ];
   final partiteClub = [_partita('1', 1), _partita('2', 2), _partita('3', 3)];
+
+  testWidgets('importa JSON nella giornata selezionata e permette di riprovare', (
+    tester,
+  ) async {
+    final previousAdmin = globals.admin;
+    globals.admin = true;
+    addTearDown(() => globals.admin = previousAdmin);
+    final provider = _PartiteProvider([])..importFallisce = true;
+    await _apriCompetizione(
+      tester,
+      id: 10,
+      fase: 'G',
+      gironi: [],
+      partite: [],
+      classifica: null,
+      partiteProvider: provider,
+    );
+
+    await tester.tap(find.widgetWithIcon(IconButton, Icons.add).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Importa partite da JSON'));
+    await tester.pumpAndSettle();
+    expect(find.text('Giornata: 1'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).last, '{');
+    await tester.tap(find.text('Importa'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Inserisci un oggetto o un array JSON valido'),
+      findsOneWidget,
+    );
+    expect(provider.importazioni, isEmpty);
+
+    const body = '[{"squadra":"Città"}, {"squadra":"Roma"}]';
+    await tester.enterText(find.byType(TextField).last, body);
+    await tester.tap(find.text('Importa'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Errore backend'), findsOneWidget);
+    expect(provider.importCampionato, '44');
+    expect(provider.importGiornata, 'giornata');
+    expect(provider.importazioni, [body]);
+
+    final fetchCount = provider.fetchCount;
+    provider.importFallisce = false;
+    await tester.tap(find.text('Importa'));
+    await tester.pumpAndSettle();
+    expect(provider.importazioni, [body, body]);
+    expect(provider.fetchCount, greaterThan(fetchCount));
+    expect(find.text('Partite importate con successo'), findsOneWidget);
+  });
 
   testWidgets('mostra i gironi per le partite della fase a gruppi', (
     tester,
