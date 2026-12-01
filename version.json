@@ -1,24 +1,24 @@
 {
-  "lastUpdate": "2026-11-28",
+  "lastUpdate": "2026-12-01",
   "android": {
-    "version": "44.03.10",
-    "downloadUrl": "https://github.com/Digree/ligaduck/releases/download/v44.03.10/ligaduck-v44.03.10.apk",
-    "releaseNotes": "- Statistiche Assist"
+    "version": "44.03.11",
+    "downloadUrl": "https://github.com/Digree/ligaduck/releases/download/v44.03.11/ligaduck-v44.03.11.apk",
+    "releaseNotes": "- JSON"
   },
   "ios": {
-    "version": "44.03.10",
+    "version": "44.03.11",
     "downloadUrl": "https://apps.apple.com/app/ligaduck",
-    "releaseNotes": "- Statistiche Assist"
+    "releaseNotes": "- JSON"
   },
   "macos": {
-    "version": "44.03.10",
-    "downloadUrl": "https://github.com/Digree/ligaduck/releases/download/v44.03.10/ligaduck-v44.03.10.dmg",
-    "releaseNotes": "- Statistiche Assist"
+    "version": "44.03.11",
+    "downloadUrl": "https://github.com/Digree/ligaduck/releases/download/v44.03.11/ligaduck-v44.03.11.dmg",
+    "releaseNotes": "- JSON"
   },
   "windows": {
-    "version": "44.03.10",
-    "downloadUrl": "https://github.com/Digree/ligaduck/releases/download/v44.03.10/ligaduck-v44.03.10-windows.zip",
-    "msixUrl": "https://github.com/Digree/ligaduck/releases/download/v44.03.10/LigaDuckManager-Windows-v44.03.10.msix",
-    "releaseNotes": "- Statistiche Assist"
+    "version": "44.03.11",
+    "downloadUrl": "https://github.com/Digree/ligaduck/releases/download/v44.03.11/ligaduck-v44.03.11-windows.zip",
+    "msixUrl": "https://github.com/Digree/ligaduck/releases/download/v44.03.11/LigaDuckManager-Windows-v44.03.11.msix",
+    "releaseNotes": "- JSON"
   }
 }
