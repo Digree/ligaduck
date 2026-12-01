@@ -1,7 +1,7 @@
 name: ligaduck
 description: "A new Flutter project."
 publish_to: "none"
-version: 44.03.10
+version: 44.03.11
 
 environment:
   sdk: ^3.11.0
