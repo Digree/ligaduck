@@ -48,27 +48,21 @@ class SquadraLogoWidget extends StatelessWidget {
             return SizedBox(
               width: size,
               height: size,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  // Icona nera di sfondo per il contorno
-                  Icon(Icons.shield, size: size * 0.86, color: Colors.black),
-                  // Icona colorata sopra
-                  ShaderMask(
-                    shaderCallback: (bounds) {
-                      return LinearGradient(
-                        colors: teamColors,
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ).createShader(bounds);
-                    },
-                    child: Icon(
-                      Icons.shield,
-                      size: size * 0.8,
-                      color: Colors.white,
-                    ),
+              child: Center(
+                child: ShaderMask(
+                  shaderCallback: (bounds) {
+                    return LinearGradient(
+                      colors: teamColors,
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ).createShader(bounds);
+                  },
+                  child: Icon(
+                    Icons.shield,
+                    size: size * 0.86,
+                    color: Colors.white,
                   ),
-                ],
+                ),
               ),
             );
           },
@@ -81,38 +75,16 @@ class SquadraLogoWidget extends StatelessWidget {
 /// Funzione helper per ottenere i colori sociali dalla squadra
 List<Color> getSquadraColors(Squadra? squadra, String codSquadra) {
   if (squadra != null && squadra.colori.isNotEmpty) {
-    // Mappa i nomi dei colori ai Color objects
-    final Map<String, Color> colorMap = {
-      'rosso': Colors.red,
-      'verde': Colors.green,
-      'blu': Colors.blueAccent,
-      'blu scuro': Colors.blue[900]!,
-      'giallo': Colors.yellow[600]!,
-      'arancione': Colors.orange[900]!,
-      'viola': Colors.purple[800]!,
-      'nero': Colors.black,
-      'bianco': Colors.white,
-      'grigio': Colors.grey,
-      'fucsia': Colors.pink[700]!,
-      'rosa': Color.fromARGB(255, 255, 147, 183),
-      'ciano': Colors.lightBlue[300]!,
-      'marrone': Color.fromARGB(255, 122, 54, 34),
-    };
-
-    List<Color> teamColors = [];
-    for (String colorName in squadra.colori) {
-      Color? color = colorMap[colorName.toLowerCase()];
-      if (color != null) {
-        teamColors.add(color);
-      }
-    }
+    final teamColors = squadra.colori
+        .map(_parseSquadraColor)
+        .whereType<Color>()
+        .toList();
 
     if (teamColors.isNotEmpty) {
-      // Assicurati di avere almeno 2 colori per il gradiente
       if (teamColors.length == 1) {
         teamColors.add(teamColors[0].withOpacity(0.7));
       }
-      return teamColors.take(2).toList();
+      return teamColors;
     }
   }
 
@@ -136,6 +108,10 @@ List<Color> getSquadraColors(Squadra? squadra, String codSquadra) {
   return [primaryColor, secondaryColor];
 }
 
+Color? _parseSquadraColor(String value) {
+  return CommonService.parseTeamColor(value);
+}
+
 /// Funzione helper per creare un errorBuilder standard per i loghi delle squadre
 Widget Function(BuildContext, Object, StackTrace?)
 createSquadraLogoErrorBuilder({
@@ -148,23 +124,17 @@ createSquadraLogoErrorBuilder({
     return SizedBox(
       width: size,
       height: size,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // Icona nera di sfondo per il contorno
-          Icon(Icons.shield, size: size * 0.65, color: Colors.black),
-          // Icona colorata sopra
-          ShaderMask(
-            shaderCallback: (bounds) {
-              return LinearGradient(
-                colors: teamColors,
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ).createShader(bounds);
-            },
-            child: Icon(Icons.shield, size: size * 0.6, color: Colors.white),
-          ),
-        ],
+      child: Center(
+        child: ShaderMask(
+          shaderCallback: (bounds) {
+            return LinearGradient(
+              colors: teamColors,
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ).createShader(bounds);
+          },
+          child: Icon(Icons.shield, size: size * 0.65, color: Colors.white),
+        ),
       ),
     );
   };

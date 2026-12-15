@@ -152,34 +152,55 @@ class CommonService {
 
     if (colorName == null) return Colors.blueAccent;
 
-    // Mappa dei colori (mantenendo i valori originali)
-    Map<String, Color> colorMap = {
-      'rosso': Colors.red,
-      'verde': Colors.green,
-      'blu': Colors.blueAccent,
-      'blu scuro': Colors.blue[900]!,
-      'giallo': Colors.yellow[600]!,
-      'arancione': Colors.orange[900]!,
-      'viola': Colors.purple[800]!,
-      'nero': Colors.black,
-      'bianco': Colors.white,
-      'grigio': Colors.grey,
-      'fucsia': Colors.pink[700]!,
-      'rosa': Color.fromARGB(255, 255, 147, 183),
-      'ciano': Colors.lightBlue[300]!,
-      'marrone': Color.fromARGB(255, 122, 54, 34),
-    };
-
     // Se il colore primario è bianco e siamo in un testo, usa il colore secondario
     if (forText &&
         type == 'primary' &&
         colorName.toLowerCase() == 'bianco' &&
         model.coloriSquadra!.length > 1) {
-      final secondaryColorName = model.coloriSquadra![1].toLowerCase();
-      return colorMap[secondaryColorName] ?? Colors.blueAccent;
+      return parseTeamColor(model.coloriSquadra![1]) ?? Colors.blueAccent;
     }
 
-    return colorMap[colorName.toLowerCase()] ?? Colors.blueAccent;
+    return parseTeamColor(colorName) ?? Colors.blueAccent;
+  }
+
+  static Color? parseTeamColor(String value) {
+    const colorMap = {
+      'rosso': Colors.red,
+      'verde': Colors.green,
+      'blu': Colors.blueAccent,
+      'blu scuro': Color(0xFF0D47A1),
+      'giallo': Color(0xFFFDD835),
+      'arancione': Color(0xFFE65100),
+      'viola': Color(0xFF6A1B9A),
+      'nero': Colors.black,
+      'bianco': Colors.white,
+      'grigio': Colors.grey,
+      'fucsia': Color(0xFFC2185B),
+      'rosa': Color(0xFFFF93B7),
+      'ciano': Color(0xFF4FC3F7),
+      'marrone': Color(0xFF7A3622),
+    };
+
+    final normalized = value.trim().toLowerCase();
+    final namedColor = colorMap[normalized];
+    if (namedColor != null) return namedColor;
+
+    var hex = normalized;
+    if (hex.startsWith('#')) {
+      hex = hex.substring(1);
+    } else if (hex.startsWith('0x')) {
+      hex = hex.substring(2);
+    }
+    if (!RegExp(r'^[0-9a-f]{6}([0-9a-f]{2})?$').hasMatch(hex)) {
+      return null;
+    }
+
+    final colorValue = int.parse(hex, radix: 16);
+    return Color(hex.length == 6 ? 0xFF000000 | colorValue : colorValue);
+  }
+
+  static Color lightenColor(Color color, [double amount = 0.65]) {
+    return Color.lerp(color, Colors.white, amount) ?? color;
   }
 
   /// Genera l'URL della bandiera da FlagCDN
@@ -341,37 +362,18 @@ class CommonService {
   }
 
   static Color getColor(String type, Squadra squadra) {
-    final Map<String, Color> colorMap = {
-      'rosso': Colors.red,
-      'verde': Colors.green,
-      'blu': Colors.blueAccent,
-      'blu scuro': Colors.blue[900]!,
-      'giallo': Colors.yellow[600]!,
-      'arancione': Colors.orange[900]!,
-      'viola': Colors.purple[800]!,
-      'nero': Colors.black,
-      'bianco': Colors.white,
-      'grigio': Colors.grey,
-      'fucsia': Colors.pink[700]!,
-      'rosa': Color.fromARGB(255, 255, 147, 183),
-      'ciano': Colors.lightBlue[300]!,
-      'marrone': Color.fromARGB(255, 122, 54, 34),
-    };
-
+    final int? colorIndex;
     if (type.contains('primary')) {
-      final primaryColorName = squadra.colori[0].toLowerCase();
-      final primaryColor = colorMap[primaryColorName] ?? Colors.grey;
-      return primaryColor;
+      colorIndex = 0;
     } else if (type.contains('secondary')) {
-      final secondaryColorName = squadra.colori[1].toLowerCase();
-      final secondaryColor = colorMap[secondaryColorName] ?? Colors.grey;
-      return secondaryColor;
-    } else if (type.contains('tertiary') && squadra.colori.length > 2) {
-      final tertiaryColorName = squadra.colori[2].toLowerCase();
-      final tertiaryColor = colorMap[tertiaryColorName] ?? Colors.grey;
-      return tertiaryColor;
+      colorIndex = 1;
+    } else if (type.contains('tertiary')) {
+      colorIndex = 2;
     } else {
       return Colors.grey;
     }
+
+    if (colorIndex >= squadra.colori.length) return Colors.grey;
+    return parseTeamColor(squadra.colori[colorIndex]) ?? Colors.grey;
   }
 }

@@ -4,8 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:glassmorphism/glassmorphism.dart' as glass;
 
+final ValueNotifier<bool> platformGlassFallbackEnabled = ValueNotifier(false);
+
 bool get _useOpaqueGlassFallback =>
-    !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+    (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) ||
+    platformGlassFallbackEnabled.value;
+
+bool get isPlatformGlassFallbackActive => _useOpaqueGlassFallback;
 
 Color _compositeOpaque(Color color, Color surface) {
   final opacity = color.a;
@@ -34,6 +39,8 @@ class PlatformGlassContainer extends StatelessWidget {
   final double blur;
   final LinearGradient linearGradient;
   final LinearGradient borderGradient;
+  final LinearGradient? fallbackLinearGradient;
+  final LinearGradient? fallbackBorderGradient;
 
   const PlatformGlassContainer({
     this.key,
@@ -51,6 +58,8 @@ class PlatformGlassContainer extends StatelessWidget {
     required this.border,
     required this.blur,
     required this.borderGradient,
+    this.fallbackLinearGradient,
+    this.fallbackBorderGradient,
   }) : super(key: key);
 
   Color _opaqueOnAppSurface(Color color) {
@@ -71,46 +80,52 @@ class PlatformGlassContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!_useOpaqueGlassFallback) {
-      return glass.GlassmorphicContainer(
-        width: width,
-        height: height,
-        borderRadius: borderRadius,
-        blur: blur,
-        alignment: alignment,
-        border: border,
-        linearGradient: linearGradient,
-        borderGradient: borderGradient,
-        shape: shape,
-        constraints: constraints,
-        margin: margin,
-        transform: transform,
-        padding: padding,
-        child: child,
-      );
-    }
+    return ValueListenableBuilder<bool>(
+      valueListenable: platformGlassFallbackEnabled,
+      builder: (context, _, _) {
+        if (!_useOpaqueGlassFallback) {
+          return glass.GlassmorphicContainer(
+            width: width,
+            height: height,
+            borderRadius: borderRadius,
+            blur: blur,
+            alignment: alignment,
+            border: border,
+            linearGradient: linearGradient,
+            borderGradient: borderGradient,
+            shape: shape,
+            constraints: constraints,
+            margin: margin,
+            transform: transform,
+            padding: padding,
+            child: child,
+          );
+        }
 
-    final solidBorderColors = borderGradient.colors
-        .map(_opaqueOnAppSurface)
-        .toList();
+        final solidBorderColors = (fallbackBorderGradient ?? borderGradient)
+            .colors
+            .map(_opaqueOnAppSurface)
+            .toList();
 
-    return Container(
-      width: width,
-      height: height,
-      constraints: constraints,
-      margin: margin,
-      alignment: alignment,
-      padding: padding,
-      transform: transform,
-      decoration: BoxDecoration(
-        shape: shape,
-        borderRadius: shape == BoxShape.rectangle
-            ? BorderRadius.circular(borderRadius)
-            : null,
-        gradient: _opaqueGradient(linearGradient),
-        border: Border.all(color: solidBorderColors.first, width: border),
-      ),
-      child: child,
+        return Container(
+          width: width,
+          height: height,
+          constraints: constraints,
+          margin: margin,
+          alignment: alignment,
+          padding: padding,
+          transform: transform,
+          decoration: BoxDecoration(
+            shape: shape,
+            borderRadius: shape == BoxShape.rectangle
+                ? BorderRadius.circular(borderRadius)
+                : null,
+            gradient: _opaqueGradient(fallbackLinearGradient ?? linearGradient),
+            border: Border.all(color: solidBorderColors.first, width: border),
+          ),
+          child: child,
+        );
+      },
     );
   }
 }
@@ -133,27 +148,32 @@ class PlatformBackdropBlur extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final clippedChild = ClipRRect(
-      borderRadius: BorderRadius.circular(borderRadius),
-      child: child,
-    );
-
-    if (_useOpaqueGlassFallback) {
-      return Container(
-        decoration: BoxDecoration(
-          color: _compositeOpaque(fallbackColor, const Color(0xFF1565C0)),
+    return ValueListenableBuilder<bool>(
+      valueListenable: platformGlassFallbackEnabled,
+      builder: (context, _, _) {
+        final clippedChild = ClipRRect(
           borderRadius: BorderRadius.circular(borderRadius),
-        ),
-        child: clippedChild,
-      );
-    }
+          child: child,
+        );
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(borderRadius),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: sigmaX, sigmaY: sigmaY),
-        child: child,
-      ),
+        if (_useOpaqueGlassFallback) {
+          return Container(
+            decoration: BoxDecoration(
+              color: _compositeOpaque(fallbackColor, const Color(0xFF1565C0)),
+              borderRadius: BorderRadius.circular(borderRadius),
+            ),
+            child: clippedChild,
+          );
+        }
+
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(borderRadius),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: sigmaX, sigmaY: sigmaY),
+            child: child,
+          ),
+        );
+      },
     );
   }
 }

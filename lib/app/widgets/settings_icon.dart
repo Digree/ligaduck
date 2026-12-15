@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:ligaduck/app/config/models/global.dart' as globals;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ligaduck/app/widgets/platform_glass.dart';
 import 'package:ligaduck/services/update_service.dart';
 import 'package:ligaduck/services/update_notifier.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -72,6 +74,8 @@ class SettingsIcon extends StatelessWidget {
     final updateNotifier = Provider.of<UpdateNotifier>(context, listen: false);
 
     bool isWide = MediaQuery.of(context).size.width > 600;
+    final isWindows =
+        !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
 
     await showModalBottomSheet(
       backgroundColor: Colors.blueAccent.withOpacity(0.8),
@@ -80,6 +84,7 @@ class SettingsIcon extends StatelessWidget {
         bool isAdmin = globals.admin;
         bool isMostraColori = globals.mostraColori;
         bool isEffettoNostalgia = globals.effettoNostalgia;
+        bool isFallbackVetro = platformGlassFallbackEnabled.value;
 
         Future<void> savePreference(String key, bool value) async {
           await prefs.setBool(key, value);
@@ -130,88 +135,31 @@ class SettingsIcon extends StatelessWidget {
               builder: (context, setModalState) {
                 return Container(
                   padding: EdgeInsets.all(16),
-                  height: 420,
+                  height: 480,
                   width: 500,
-                  child: Column(
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.only(top: 20),
-                        child: Text(
-                          'Impostazioni',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.only(top: 20),
+                          child: Text(
+                            'Impostazioni',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
-                      ),
-                      Padding(
-                        padding: EdgeInsets.only(top: 24),
-                        child: Row(
-                          children: [
-                            Padding(
-                              padding: EdgeInsets.only(left: 16.0),
-                              child: Text(
-                                'Modalità Admin',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                            Spacer(),
-                            Switch(
-                              value: isAdmin,
-                              activeTrackColor: Colors.blueAccent,
-                              onChanged: (value) {
-                                setModalState(() {
-                                  isAdmin = value;
-                                  globals.admin = value;
-                                });
-                                savePreference('admin', value);
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                      Padding(
-                        padding: EdgeInsets.only(top: 16),
-                        child: Row(
-                          children: [
-                            Padding(
-                              padding: EdgeInsets.only(left: 16.0),
-                              child: Text(
-                                'Mostra colori',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                            Spacer(),
-                            Switch(
-                              value: isMostraColori,
-                              activeTrackColor: Colors.blueAccent,
-                              onChanged: (value) {
-                                setModalState(() {
-                                  isMostraColori = value;
-                                  globals.mostraColori = value;
-                                });
-                                savePreference('mostraColori', value);
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (isWide)
                         Padding(
-                          padding: EdgeInsets.only(top: 16),
+                          padding: EdgeInsets.only(top: 24),
                           child: Row(
                             children: [
                               Padding(
                                 padding: EdgeInsets.only(left: 16.0),
                                 child: Text(
-                                  'Effetto Nostalgia',
+                                  'Modalità Admin',
                                   style: TextStyle(
                                     fontSize: 16,
                                     color: Colors.white,
@@ -220,68 +168,177 @@ class SettingsIcon extends StatelessWidget {
                               ),
                               Spacer(),
                               Switch(
-                                value: isEffettoNostalgia,
+                                value: isAdmin,
                                 activeTrackColor: Colors.blueAccent,
                                 onChanged: (value) {
                                   setModalState(() {
-                                    isEffettoNostalgia = value;
-                                    globals.effettoNostalgia = value;
+                                    isAdmin = value;
+                                    globals.admin = value;
                                   });
-                                  savePreference('effettoNostalgia', value);
+                                  savePreference('admin', value);
                                 },
                               ),
                             ],
                           ),
                         ),
-                      Padding(
-                        padding: EdgeInsets.only(top: 24),
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white.withOpacity(0.2),
-                            foregroundColor: Colors.white,
-                            minimumSize: Size(200, 45),
-                          ),
-                          onPressed: updateNotifier.isChecking
-                              ? null
-                              : () => checkForUpdates(setModalState),
-                          icon: updateNotifier.isChecking
-                              ? SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
+                        Padding(
+                          padding: EdgeInsets.only(top: 16),
+                          child: Row(
+                            children: [
+                              Padding(
+                                padding: EdgeInsets.only(left: 16.0),
+                                child: Text(
+                                  'Mostra colori',
+                                  style: TextStyle(
+                                    fontSize: 16,
                                     color: Colors.white,
                                   ),
-                                )
-                              : Icon(Icons.system_update),
-                          label: Text(
-                            updateNotifier.isChecking
-                                ? 'Controllo...'
-                                : 'Controlla aggiornamenti',
+                                ),
+                              ),
+                              Spacer(),
+                              Switch(
+                                value: isMostraColori,
+                                activeTrackColor: Colors.blueAccent,
+                                onChanged: (value) {
+                                  setModalState(() {
+                                    isMostraColori = value;
+                                    globals.mostraColori = value;
+                                  });
+                                  savePreference('mostraColori', value);
+                                },
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                      Spacer(),
-                      Padding(
-                        padding: EdgeInsets.only(bottom: 8),
-                        child: Text(
-                          'Versione $currentVersion',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.white.withOpacity(0.7),
+                        Padding(
+                          padding: EdgeInsets.only(top: 12),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Padding(
+                                  padding: EdgeInsets.only(left: 16.0),
+                                  child: Text(
+                                    'Fallback effetto vetro classico',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Switch(
+                                value: isWindows || isFallbackVetro,
+                                activeTrackColor: Colors.blueAccent,
+                                onChanged: isWindows
+                                    ? null
+                                    : (value) {
+                                        setModalState(() {
+                                          isFallbackVetro = value;
+                                          platformGlassFallbackEnabled.value =
+                                              value;
+                                        });
+                                        savePreference(
+                                          'platformGlassFallbackEnabled',
+                                          value,
+                                        );
+                                      },
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                      Padding(
-                        padding: EdgeInsets.only(bottom: 16),
-                        child: ElevatedButton(
-                          onPressed: () {
-                            Navigator.pop(context);
-                          },
-                          child: Icon(Icons.close, color: Colors.blueAccent),
+                        Padding(
+                          padding: EdgeInsets.only(left: 16, right: 16, top: 4),
+                          child: Text(
+                            isWindows
+                                ? 'Su Windows il fallback è già attivo automaticamente. Liquid Glass non cambia.'
+                                : 'Attivalo se il vetro classico crea problemi di visualizzazione. Liquid Glass non cambia.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.white70,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
                         ),
-                      ),
-                    ],
+                        if (isWide)
+                          Padding(
+                            padding: EdgeInsets.only(top: 16),
+                            child: Row(
+                              children: [
+                                Padding(
+                                  padding: EdgeInsets.only(left: 16.0),
+                                  child: Text(
+                                    'Effetto Nostalgia',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                                Spacer(),
+                                Switch(
+                                  value: isEffettoNostalgia,
+                                  activeTrackColor: Colors.blueAccent,
+                                  onChanged: (value) {
+                                    setModalState(() {
+                                      isEffettoNostalgia = value;
+                                      globals.effettoNostalgia = value;
+                                    });
+                                    savePreference('effettoNostalgia', value);
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                        Padding(
+                          padding: EdgeInsets.only(top: 24),
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.white.withOpacity(0.2),
+                              foregroundColor: Colors.white,
+                              minimumSize: Size(200, 45),
+                            ),
+                            onPressed: updateNotifier.isChecking
+                                ? null
+                                : () => checkForUpdates(setModalState),
+                            icon: updateNotifier.isChecking
+                                ? SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Icon(Icons.system_update),
+                            label: Text(
+                              updateNotifier.isChecking
+                                  ? 'Controllo...'
+                                  : 'Controlla aggiornamenti',
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: 16),
+                        Padding(
+                          padding: EdgeInsets.only(bottom: 8),
+                          child: Text(
+                            'Versione $currentVersion',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.white.withOpacity(0.7),
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.only(bottom: 16),
+                          child: ElevatedButton(
+                            onPressed: () {
+                              Navigator.pop(context);
+                            },
+                            child: Icon(Icons.close, color: Colors.blueAccent),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 );
               },

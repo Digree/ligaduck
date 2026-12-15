@@ -183,39 +183,50 @@ class _MarcatoriPageState extends State<MarcatoriPage> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                Text(
-                  'Ordina per:',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    fontFamily: widget.competizione.id == 5
-                        ? 'champions'
-                        : widget.competizione.id == 6 ||
-                              widget.competizione.id == 7
-                        ? 'europa'
-                        : widget.competizione.id == 8
-                        ? 'supercup'
-                        : null,
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      'Ordina per:',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        fontFamily: widget.competizione.id == 5
+                            ? 'champions'
+                            : widget.competizione.id == 6 ||
+                                  widget.competizione.id == 7
+                            ? 'europa'
+                            : widget.competizione.id == 8
+                            ? 'supercup'
+                            : null,
+                      ),
+                    ),
                   ),
                 ),
                 SizedBox(width: 8),
-                LiquidGlassDropdownBox(
-                  child: LiquidGlassDropdownButton<String>(
-                    value: _sortBy,
-                    items: ['Quantità', 'Nome', 'Squadra'].map((String value) {
-                      return DropdownMenuItem<String>(
-                        value: value,
-                        child: Text(value),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      if (newValue != null) {
-                        setState(() {
-                          _sortBy = newValue;
-                          _sortMarcatori();
-                        });
-                      }
-                    },
+                SizedBox(
+                  width: 160,
+                  child: LiquidGlassDropdownBox(
+                    child: LiquidGlassDropdownButton<String>(
+                      value: _sortBy,
+                      isExpanded: true,
+                      items: ['Quantità', 'Nome', 'Squadra'].map((
+                        String value,
+                      ) {
+                        return DropdownMenuItem<String>(
+                          value: value,
+                          child: Text(value),
+                        );
+                      }).toList(),
+                      onChanged: (String? newValue) {
+                        if (newValue != null) {
+                          setState(() {
+                            _sortBy = newValue;
+                            _sortMarcatori();
+                          });
+                        }
+                      },
+                    ),
                   ),
                 ),
               ],

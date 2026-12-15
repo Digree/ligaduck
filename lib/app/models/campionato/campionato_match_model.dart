@@ -48,7 +48,7 @@ Widget buildCampionatoMatch(
   bool isWide = MediaQuery.of(context).size.width > 1000;
 
   // Ottieni il colore della competizione
-  Color competizioneColor =
+  final Color competizioneColor =
       model.competizione != null && model.competizione!.colori.isNotEmpty
       ? Color(
           int.parse(
@@ -57,6 +57,15 @@ Widget buildCampionatoMatch(
           ),
         )
       : Colors.blueGrey;
+  final matchBackgroundStart = CommonService.lightenColor(
+    competizioneColor,
+    0.72,
+  );
+  final matchBackgroundEnd = CommonService.lightenColor(
+    competizioneColor,
+    0.84,
+  );
+  final matchScoreColor = CommonService.lightenColor(competizioneColor, 0.56);
 
   // Determina se siamo in fase eliminazione diretta
   bool isPhaseE = (currentFase ?? '').toUpperCase() == 'E';
@@ -235,6 +244,11 @@ Widget buildCampionatoMatch(
             competizioneColor.withOpacity(0.2),
           ],
         ),
+        fallbackLinearGradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [matchBackgroundStart, matchBackgroundEnd],
+        ),
         borderGradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -329,15 +343,33 @@ Widget buildCampionatoMatch(
                 child: Container(
                   width: isWide ? 60 : screenWidth * 0.12,
                   height: 32,
-                  decoration: BoxDecoration(
-                    color: competizioneColor.withOpacity(0.3),
-                    borderRadius: BorderRadius.circular(32),
-                  ),
-                  child: Center(
-                    child: Text(
-                      '${model.partita.risultatoHome}-${model.partita.risultatoAway}',
-                      style: TextStyle(fontSize: 16, color: Colors.white),
-                    ),
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: platformGlassFallbackEnabled,
+                    builder: (context, _, _) {
+                      final fallbackActive = isPlatformGlassFallbackActive;
+                      return Container(
+                        decoration: BoxDecoration(
+                          color: fallbackActive
+                              ? matchScoreColor
+                              : competizioneColor.withOpacity(0.3),
+                          borderRadius: BorderRadius.circular(32),
+                        ),
+                        child: Center(
+                          child: Text(
+                            '${model.partita.risultatoHome}-${model.partita.risultatoAway}',
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: fallbackActive
+                                  ? Colors.black87
+                                  : Colors.white,
+                              fontWeight: fallbackActive
+                                  ? FontWeight.bold
+                                  : null,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ),

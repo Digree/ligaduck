@@ -12,6 +12,7 @@ import 'package:ligaduck/app/service/giocatori_provider.dart';
 import 'package:ligaduck/app/service/mercato_provider.dart';
 import 'package:ligaduck/app/service/nazionali_provider.dart';
 import 'package:ligaduck/app/widgets/splash_page.dart';
+import 'package:ligaduck/app/widgets/platform_glass.dart';
 import 'package:ligaduck/services/update_notifier.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -30,6 +31,8 @@ void main() async {
   globals.admin = prefs.getBool('admin') ?? false;
   globals.mostraColori = prefs.getBool('mostraColori') ?? false;
   globals.effettoNostalgia = prefs.getBool('effettoNostalgia') ?? false;
+  platformGlassFallbackEnabled.value =
+      prefs.getBool('platformGlassFallbackEnabled') ?? false;
 
   runApp(
     MultiProvider(

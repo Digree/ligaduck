@@ -51,7 +51,8 @@ class ClassificaStatisticaPage extends StatefulWidget {
   });
 
   @override
-  State<ClassificaStatisticaPage> createState() => _ClassificaStatisticaPageState();
+  State<ClassificaStatisticaPage> createState() =>
+      _ClassificaStatisticaPageState();
 }
 
 class _ClassificaStatisticaPageState extends State<ClassificaStatisticaPage> {
@@ -82,7 +83,9 @@ class _ClassificaStatisticaPageState extends State<ClassificaStatisticaPage> {
   void _sortStatistiche() {
     setState(() {
       if (_sortBy == 'Quantità') {
-        _statisticheVisualizzate.sort((a, b) => b.quantita.compareTo(a.quantita));
+        _statisticheVisualizzate.sort(
+          (a, b) => b.quantita.compareTo(a.quantita),
+        );
       } else if (_sortBy == 'Nome') {
         _statisticheVisualizzate.sort((a, b) => a.nome.compareTo(b.nome));
       } else if (_sortBy == 'Squadra') {
@@ -213,19 +216,24 @@ class _ClassificaStatisticaPageState extends State<ClassificaStatisticaPage> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                Text(
-                  'Ordina per:',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    fontFamily: widget.competizione.id == 5
-                        ? 'champions'
-                        : widget.competizione.id == 6 ||
-                              widget.competizione.id == 7
-                        ? 'europa'
-                        : widget.competizione.id == 8
-                        ? 'supercup'
-                        : null,
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      'Ordina per:',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        fontFamily: widget.competizione.id == 5
+                            ? 'champions'
+                            : widget.competizione.id == 6 ||
+                                  widget.competizione.id == 7
+                            ? 'europa'
+                            : widget.competizione.id == 8
+                            ? 'supercup'
+                            : null,
+                      ),
+                    ),
                   ),
                 ),
                 SizedBox(width: 8),
@@ -234,7 +242,10 @@ class _ClassificaStatisticaPageState extends State<ClassificaStatisticaPage> {
                   child: LiquidGlassDropdownBox(
                     child: LiquidGlassDropdownButton<String>(
                       value: _sortBy,
-                      items: ['Quantità', 'Nome', 'Squadra'].map((String value) {
+                      isExpanded: true,
+                      items: ['Quantità', 'Nome', 'Squadra'].map((
+                        String value,
+                      ) {
                         return DropdownMenuItem<String>(
                           value: value,
                           child: Text(value),

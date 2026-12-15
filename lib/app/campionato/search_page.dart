@@ -755,33 +755,43 @@ class _SearchPageState extends State<SearchPage> {
     required VoidCallback onPressed,
     required Color color,
   }) {
-    return InkWell(
-      onTap: onPressed,
-      borderRadius: BorderRadius.circular(12),
-      child: PlatformGlassContainer(
-        width: 100,
-        height: 30,
-        borderRadius: 12,
-        blur: 15,
-        border: 2,
-        alignment: Alignment.center,
-        linearGradient: LinearGradient(
-          colors: [color.withOpacity(0.6), color.withOpacity(0.3)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderGradient: LinearGradient(
-          colors: [color.withOpacity(0.5), color.withOpacity(0.2)],
-        ),
-        child: Text(
-          text,
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
+    return ValueListenableBuilder<bool>(
+      valueListenable: platformGlassFallbackEnabled,
+      builder: (context, _, _) {
+        final fallback = isPlatformGlassFallbackActive;
+        return InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(12),
+          child: PlatformGlassContainer(
+            width: 100,
+            height: 30,
+            borderRadius: 12,
+            blur: 15,
+            border: 2,
+            alignment: Alignment.center,
+            linearGradient: LinearGradient(
+              colors: fallback
+                  ? const [Color(0xFFEAF4FF), Color(0xFFD4E8FF)]
+                  : [color.withOpacity(0.6), color.withOpacity(0.3)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderGradient: LinearGradient(
+              colors: fallback
+                  ? const [Color(0xFF90CAF9), Color(0xFFBBDEFB)]
+                  : [color.withOpacity(0.5), color.withOpacity(0.2)],
+            ),
+            child: Text(
+              text,
+              style: TextStyle(
+                color: fallback ? const Color(0xFF17324D) : Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 

@@ -551,64 +551,7 @@ Widget showSquadre(ListaSquadreModel model, String categoria) {
                         borderRadius: BorderRadius.circular(25),
                         child: NativeLiquidGlassUtils.supportsLiquidGlass
                             ? _buildSquadraGlassPill(squadra)
-                            : PlatformGlassContainer(
-                                width: double.infinity,
-                                height: 40,
-                                borderRadius: 30,
-                                blur: 15,
-                                alignment: Alignment.center,
-                                border: 2,
-                                linearGradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  /* colors: [
-                              Colors.blueAccent.withOpacity(0.5),
-                              Colors.blueAccent.withOpacity(0.1),
-                            ], */
-                                  colors: [
-                                    mostraColori
-                                        ? CommonService.getColor(
-                                            'primary',
-                                            squadra,
-                                          ).withOpacity(0.7)
-                                        : Colors.blueAccent.withOpacity(0.5),
-                                    mostraColori
-                                        ? CommonService.getColor(
-                                            'secondary',
-                                            squadra,
-                                          ).withOpacity(0.5)
-                                        : Colors.blueAccent.withOpacity(0.1),
-                                  ],
-                                ),
-                                borderGradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    mostraColori
-                                        ? CommonService.getColor(
-                                            'primary',
-                                            squadra,
-                                          ).withOpacity(0.5)
-                                        : Colors.white.withOpacity(0.1),
-                                    mostraColori
-                                        ? CommonService.getColor(
-                                            'secondary',
-                                            squadra,
-                                          ).withOpacity(0.1)
-                                        : Colors.white.withOpacity(0.2),
-                                  ],
-                                ),
-                                child: Text(
-                                  CommonService.decodePlayerName(squadra.nome),
-                                  style: TextStyle(
-                                    color: mostraColori
-                                        ? Colors.black
-                                        : Colors.blue[900],
-                                    //fontWeight: FontWeight.bold,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                              ),
+                            : _buildPlatformSquadraButton(squadra),
                       ),
                     ),
                   ),
@@ -678,6 +621,72 @@ Widget _buildSquadraGlassPill(Squadra squadra) {
             ),
           ),
         ),
+      ),
+    ),
+  );
+}
+
+Widget _buildPlatformSquadraButton(Squadra squadra) {
+  final primary = mostraColori
+      ? CommonService.getColor('primary', squadra)
+      : Colors.blueAccent;
+  final secondary = mostraColori
+      ? CommonService.getColor('secondary', squadra)
+      : Colors.blueAccent;
+  final fallbackColors = [
+    CommonService.lightenColor(primary, 0.68),
+    CommonService.lightenColor(
+      mostraColori ? secondary : Colors.lightBlueAccent,
+      0.78,
+    ),
+  ];
+  return PlatformGlassContainer(
+    width: double.infinity,
+    height: 40,
+    borderRadius: 30,
+    blur: 15,
+    alignment: Alignment.center,
+    border: 2,
+    linearGradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        mostraColori
+            ? primary.withOpacity(0.7)
+            : Colors.blueAccent.withOpacity(0.5),
+        mostraColori
+            ? secondary.withOpacity(0.5)
+            : Colors.blueAccent.withOpacity(0.1),
+      ],
+    ),
+    borderGradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        mostraColori ? primary.withOpacity(0.5) : Colors.white.withOpacity(0.1),
+        mostraColori
+            ? secondary.withOpacity(0.1)
+            : Colors.white.withOpacity(0.2),
+      ],
+    ),
+    fallbackLinearGradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: fallbackColors,
+    ),
+    fallbackBorderGradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        fallbackColors[0].withValues(alpha: 0.45),
+        fallbackColors[1].withValues(alpha: 0.25),
+      ],
+    ),
+    child: Text(
+      CommonService.decodePlayerName(squadra.nome),
+      style: TextStyle(
+        color: mostraColori ? Colors.black : Colors.blue[900],
+        fontSize: 16,
       ),
     ),
   );

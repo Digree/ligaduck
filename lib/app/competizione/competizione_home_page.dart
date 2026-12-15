@@ -71,7 +71,7 @@ class _CompetizioneHomePageState extends State<CompetizioneHomePage>
   // Chiave _refreshKey rimossa in favore di _invalidateCacheKey
   late final Future<List<Giornata>> _giornateFuture;
   late final Future<List<Squadra>> _squadreFuture;
-  late final Future<List<Squadra>> _squadreCompetizioneFuture;
+  late Future<List<Squadra>> _squadreCompetizioneFuture;
 
   /// Mappa fakeId (int) → id reale Nazionale (String ObjectId), per comp 17/18
   final Map<int, String> _nazionaleIdByFakeId = {};
@@ -113,31 +113,7 @@ class _CompetizioneHomePageState extends State<CompetizioneHomePage>
     );
     _giornateFuture = getGiornate(provider);
     _squadreFuture = squadreProvider.fetchSquadre(widget.campionato);
-    final isNazionaleComp =
-        widget.competizione.id == 17 || widget.competizione.id == 18;
-    if (isNazionaleComp) {
-      final nazionaliProvider = Provider.of<NazionaliProvider>(
-        context,
-        listen: false,
-      );
-      _squadreCompetizioneFuture = nazionaliProvider
-          .fetchNazionali(widget.campionato)
-          .then(
-            (list) =>
-                list
-                    .where(
-                      (n) => n.competizioni.contains(widget.competizione.id),
-                    )
-                    .map(_nazionaleAsSquadra)
-                    .toList()
-                  ..sort((a, b) => a.nome.compareTo(b.nome)),
-          );
-    } else {
-      _squadreCompetizioneFuture = squadreProvider.fetchSquadreByCompetizione(
-        widget.campionato,
-        widget.competizione.id,
-      );
-    }
+    _squadreCompetizioneFuture = _caricaSquadreCompetizione();
     _gironiConfigurati = List<Girone>.from(widget.competizione.gironi ?? []);
     _postiChampions = widget.competizione.postiChampions;
     _postiEuropaLeague = widget.competizione.postiEuropaLeague;
@@ -154,6 +130,36 @@ class _CompetizioneHomePageState extends State<CompetizioneHomePage>
   bool _isClassificaGironi() {
     return widget.competizione.classifica == 'Gironi' ||
         widget.competizione.classifica == 'Girone';
+  }
+
+  Future<List<Squadra>> _caricaSquadreCompetizione() {
+    if (widget.competizione.id == 17 || widget.competizione.id == 18) {
+      final nazionaliProvider = Provider.of<NazionaliProvider>(
+        context,
+        listen: false,
+      );
+      return nazionaliProvider
+          .fetchNazionali(widget.campionato)
+          .then(
+            (list) =>
+                list
+                    .where(
+                      (n) => n.competizioni.contains(widget.competizione.id),
+                    )
+                    .map(_nazionaleAsSquadra)
+                    .toList()
+                  ..sort((a, b) => a.nome.compareTo(b.nome)),
+          );
+    }
+
+    final squadreProvider = Provider.of<SquadreProvider>(
+      context,
+      listen: false,
+    );
+    return squadreProvider.fetchSquadreByCompetizione(
+      widget.campionato,
+      widget.competizione.id,
+    );
   }
 
   bool get _mostraAssist => giornate_.any(
@@ -2990,7 +2996,10 @@ class _CompetizioneHomePageState extends State<CompetizioneHomePage>
   /// Popup con la lista delle partite della giornata: orario modificabile
   /// singolarmente per ogni partita oppure applicabile a tutte insieme.
   Future<void> _showModificaOrariDialog(String idGiornata) async {
-    final partiteProvider = Provider.of<PartiteProvider>(context, listen: false);
+    final partiteProvider = Provider.of<PartiteProvider>(
+      context,
+      listen: false,
+    );
     final partiteOriginali = await partiteProvider.fetchPartite(
       widget.campionato,
       idGiornata,
@@ -3282,16 +3291,11 @@ class _CompetizioneHomePageState extends State<CompetizioneHomePage>
       context,
       listen: false,
     );
-    final squadreProvider = Provider.of<SquadreProvider>(
-      context,
-      listen: false,
-    );
 
     // Usa cache delle Future o crea nuova
     if (!_partiteCache.containsKey(cacheKey)) {
       _partiteCache[cacheKey] = _loadPartiteWithSquadre(
         partiteProvider,
-        squadreProvider,
         idGiornata,
       );
     }
@@ -3351,69 +3355,19 @@ class _CompetizioneHomePageState extends State<CompetizioneHomePage>
                 itemBuilder: (context, index) {
                   // Trova le squadre per la partita corrente
                   final partita = partite[index];
-                  final squadraHome = squadre.firstWhere(
-                    (s) => s.id == partita.idTeamHome,
-                    orElse: () => Squadra(
-                      id: partita.idTeamHome,
-                      nome: partita.teamHome,
-                      citta: '',
-                      stadio: '',
-                      cod: partita.codHome,
-                      campionato: widget.campionato,
-                      categoria: '',
-                      colori: [],
-                      trofei: [],
-                      formazione: Formazione(
-                        titolari: [],
-                        panchina: [],
-                        indisponibili: [],
-                        nonConvocati: [],
-                        allenatore: 'Allenatore',
-                        modulo: '4-4-2',
-                      ),
-                      formazioneOld: Formazione(
-                        titolari: [],
-                        panchina: [],
-                        indisponibili: [],
-                        nonConvocati: [],
-                        allenatore: 'Allenatore',
-                        modulo: '4-4-2',
-                      ),
-                      indisponibili: [],
-                      competizioni: [],
-                    ),
+                  final squadraHome = _findSquadraForPartita(
+                    squadre,
+                    partita.idTeamHome,
+                    partita.codHome,
+                    partita.teamHome,
+                    widget.campionato,
                   );
-                  final squadraAway = squadre.firstWhere(
-                    (s) => s.id == partita.idTeamAway,
-                    orElse: () => Squadra(
-                      id: partita.idTeamAway,
-                      nome: partita.teamAway,
-                      citta: '',
-                      stadio: '',
-                      cod: partita.codAway,
-                      campionato: widget.campionato,
-                      categoria: '',
-                      colori: [],
-                      trofei: [],
-                      formazione: Formazione(
-                        titolari: [],
-                        panchina: [],
-                        indisponibili: [],
-                        nonConvocati: [],
-                        allenatore: 'Allenatore',
-                        modulo: '4-4-2',
-                      ),
-                      formazioneOld: Formazione(
-                        titolari: [],
-                        panchina: [],
-                        indisponibili: [],
-                        nonConvocati: [],
-                        allenatore: 'Allenatore',
-                        modulo: '4-4-2',
-                      ),
-                      indisponibili: [],
-                      competizioni: [],
-                    ),
+                  final squadraAway = _findSquadraForPartita(
+                    squadre,
+                    partita.idTeamAway,
+                    partita.codAway,
+                    partita.teamAway,
+                    widget.campionato,
                   );
 
                   // Recupera la partita di andata dalla map precaricata
@@ -4081,6 +4035,416 @@ class _CompetizioneHomePageState extends State<CompetizioneHomePage>
     );
   }
 
+  Future<List<_CompetizioneTeamEntry>> _caricaSquadrePerGestione() async {
+    if (widget.competizione.id == 17 || widget.competizione.id == 18) {
+      final nazionali = await Provider.of<NazionaliProvider>(
+        context,
+        listen: false,
+      ).fetchNazionali(widget.campionato);
+      return nazionali
+          .map(
+            (nazionale) => _CompetizioneTeamEntry(
+              id: nazionale.id,
+              nome: nazionale.nome,
+              cod: nazionale.codNazione,
+              abilitata: nazionale.competizioni.contains(
+                widget.competizione.id,
+              ),
+              nazionale: nazionale,
+            ),
+          )
+          .toList()
+        ..sort((a, b) => a.nome.compareTo(b.nome));
+    }
+
+    final squadre = await _squadreFuture;
+    return squadre
+        .map(
+          (squadra) => _CompetizioneTeamEntry(
+            id: squadra.id.toString(),
+            nome: squadra.nome,
+            cod: squadra.cod,
+            abilitata: squadra.competizioni.contains(widget.competizione.id),
+            squadra: squadra,
+          ),
+        )
+        .toList()
+      ..sort((a, b) => a.nome.compareTo(b.nome));
+  }
+
+  Future<bool> _salvaAbilitazioneSquadra(
+    _CompetizioneTeamEntry entry,
+    bool abilitata,
+  ) async {
+    final competizioneId = widget.competizione.id;
+    if (entry.squadra case final squadra?) {
+      final competizioni = List<int>.from(squadra.competizioni);
+      if (abilitata) {
+        if (!competizioni.contains(competizioneId)) {
+          competizioni.add(competizioneId);
+        }
+      } else {
+        competizioni.remove(competizioneId);
+      }
+      final aggiornata = Squadra(
+        id: squadra.id,
+        nome: squadra.nome,
+        citta: squadra.citta,
+        stadio: squadra.stadio,
+        cod: squadra.cod,
+        campionato: squadra.campionato,
+        categoria: squadra.categoria,
+        colori: squadra.colori,
+        trofei: squadra.trofei,
+        formazione: squadra.formazione,
+        formazioneOld: squadra.formazioneOld,
+        indisponibili: squadra.indisponibili,
+        competizioni: competizioni,
+        divisaAltDa: squadra.divisaAltDa,
+        divisaAltA: squadra.divisaAltA,
+      );
+      return Provider.of<SquadreProvider>(
+        context,
+        listen: false,
+      ).aggiornaCompetizioniSquadra(widget.campionato, aggiornata);
+    }
+
+    final nazionale = entry.nazionale!;
+    final competizioni = List<int>.from(nazionale.competizioni);
+    if (abilitata) {
+      if (!competizioni.contains(competizioneId)) {
+        competizioni.add(competizioneId);
+      }
+    } else {
+      competizioni.remove(competizioneId);
+    }
+    final aggiornata = Nazionale(
+      id: nazionale.id,
+      nome: nazionale.nome,
+      federazione: nazionale.federazione,
+      codNazione: nazionale.codNazione,
+      categoria: nazionale.categoria,
+      colori: nazionale.colori,
+      competizioni: competizioni,
+      trofei: nazionale.trofei,
+      formazione: nazionale.formazione,
+      indisponibili: nazionale.indisponibili,
+      convocati: nazionale.convocati,
+    );
+    return Provider.of<NazionaliProvider>(
+      context,
+      listen: false,
+    ).aggiornaCompetizioniNazionale(widget.campionato, aggiornata);
+  }
+
+  Future<void> _mostraGestioneSquadreCompetizione() async {
+    final entriesFuture = _caricaSquadrePerGestione();
+    final colore = _competizioneColor();
+    final temaDialog = Theme.of(context).copyWith(
+      colorScheme: Theme.of(
+        context,
+      ).colorScheme.copyWith(primary: colore, secondary: colore),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: colore,
+        selectionColor: colore.withOpacity(0.25),
+        selectionHandleColor: colore,
+      ),
+    );
+    var ricerca = '';
+    var aggiornamentoMassivoInCorso = false;
+    final salvataggiInCorso = <String>{};
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          Future<void> aggiornaEntry(
+            _CompetizioneTeamEntry entry,
+            bool abilita,
+          ) async {
+            setDialogState(() => salvataggiInCorso.add(entry.id));
+            final salvata = await _salvaAbilitazioneSquadra(entry, abilita);
+            if (!mounted) return;
+            if (salvata) {
+              setState(() {
+                _squadreCompetizioneFuture = _caricaSquadreCompetizione();
+              });
+              _showMessage(
+                abilita
+                    ? 'Squadra abilitata per la competizione'
+                    : 'Squadra disabilitata per la competizione',
+              );
+            } else {
+              _showMessage(
+                'Impossibile aggiornare l’abilitazione della squadra',
+              );
+            }
+            if (!dialogContext.mounted) return;
+            setDialogState(() {
+              salvataggiInCorso.remove(entry.id);
+              if (salvata) entry.abilitata = abilita;
+            });
+          }
+
+          return Theme(
+            data: temaDialog,
+            child: AlertDialog(
+              title: Text(
+                'Squadre abilitate - ${widget.competizione.nome}',
+                style: TextStyle(color: colore),
+              ),
+              content: SizedBox(
+                width: 520,
+                height: 520,
+                child: FutureBuilder<List<_CompetizioneTeamEntry>>(
+                  future: entriesFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return Center(
+                        child: CircularProgressIndicator(color: colore),
+                      );
+                    }
+                    if (snapshot.hasError) {
+                      return Center(child: Text('Errore: ${snapshot.error}'));
+                    }
+
+                    final entries = snapshot.data ?? [];
+                    final abilitate = entries
+                        .where((entry) => entry.abilitata)
+                        .toList();
+                    final query = ricerca.trim().toLowerCase();
+                    final risultati = query.isEmpty
+                        ? <_CompetizioneTeamEntry>[]
+                        : entries
+                              .where(
+                                (entry) =>
+                                    !entry.abilitata &&
+                                    CommonService.decodePlayerName(
+                                      entry.nome,
+                                    ).toLowerCase().contains(query),
+                              )
+                              .toList();
+
+                    Future<void> disabilitaTutte() async {
+                      if (aggiornamentoMassivoInCorso || abilitate.isEmpty)
+                        return;
+                      final conferma = await showDialog<bool>(
+                        context: dialogContext,
+                        builder: (context) => Theme(
+                          data: temaDialog,
+                          child: AlertDialog(
+                            title: Text(
+                              'Disabilitare tutte le squadre?',
+                              style: TextStyle(color: colore),
+                            ),
+                            content: Text(
+                              'La competizione verrà rimossa da ${abilitate.length} squadre.',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () =>
+                                    Navigator.of(context).pop(false),
+                                child: const Text('Annulla'),
+                              ),
+                              TextButton(
+                                onPressed: () =>
+                                    Navigator.of(context).pop(true),
+                                child: const Text('Disabilita tutte'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                      if (!mounted ||
+                          !dialogContext.mounted ||
+                          conferma != true) {
+                        return;
+                      }
+
+                      setDialogState(() {
+                        aggiornamentoMassivoInCorso = true;
+                        salvataggiInCorso.addAll(
+                          abilitate.map((entry) => entry.id),
+                        );
+                      });
+                      var errori = 0;
+                      for (final entry in abilitate) {
+                        final salvata = await _salvaAbilitazioneSquadra(
+                          entry,
+                          false,
+                        );
+                        if (salvata) {
+                          entry.abilitata = false;
+                        } else {
+                          errori++;
+                        }
+                        if (!mounted) return;
+                        if (dialogContext.mounted) {
+                          setDialogState(() {
+                            salvataggiInCorso.remove(entry.id);
+                          });
+                        }
+                      }
+
+                      setState(() {
+                        _squadreCompetizioneFuture =
+                            _caricaSquadreCompetizione();
+                      });
+                      if (dialogContext.mounted) {
+                        setDialogState(() {
+                          aggiornamentoMassivoInCorso = false;
+                        });
+                      }
+                      _showMessage(
+                        errori == 0
+                            ? 'Tutte le squadre sono state disabilitate'
+                            : '$errori squadre non sono state aggiornate',
+                      );
+                    }
+
+                    return Column(
+                      children: [
+                        TextField(
+                          autofocus: true,
+                          cursorColor: colore,
+                          decoration: InputDecoration(
+                            labelText: 'Cerca una squadra da abilitare',
+                            labelStyle: TextStyle(color: colore),
+                            floatingLabelStyle: TextStyle(color: colore),
+                            prefixIcon: Icon(Icons.search, color: colore),
+                            border: const OutlineInputBorder(),
+                            focusedBorder: OutlineInputBorder(
+                              borderSide: BorderSide(color: colore, width: 2),
+                            ),
+                          ),
+                          onChanged: (value) => setDialogState(() {
+                            ricerca = value;
+                          }),
+                        ),
+                        const SizedBox(height: 8),
+                        Expanded(
+                          child: ListView(
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'Abilitate (${abilitate.length})',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        color: colore,
+                                      ),
+                                    ),
+                                  ),
+                                  if (abilitate.isNotEmpty)
+                                    TextButton(
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: colore,
+                                      ),
+                                      onPressed: aggiornamentoMassivoInCorso
+                                          ? null
+                                          : disabilitaTutte,
+                                      child: const Text('Disabilita tutte'),
+                                    ),
+                                ],
+                              ),
+                              if (abilitate.isEmpty)
+                                const ListTile(
+                                  title: Text('Nessuna squadra abilitata'),
+                                ),
+                              ...abilitate.map(
+                                (entry) => _rigaGestioneSquadra(
+                                  entry,
+                                  icona: Icons.remove_circle_outline,
+                                  tooltip: 'Disabilita per questa competizione',
+                                  inSalvataggio:
+                                      aggiornamentoMassivoInCorso ||
+                                      salvataggiInCorso.contains(entry.id),
+                                  onTap: () => aggiornaEntry(entry, false),
+                                ),
+                              ),
+                              Divider(color: colore.withOpacity(0.25)),
+                              Text(
+                                query.isEmpty
+                                    ? 'Cerca per trovare altre squadre'
+                                    : 'Risultati (${risultati.length})',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: colore,
+                                ),
+                              ),
+                              ...risultati.map(
+                                (entry) => _rigaGestioneSquadra(
+                                  entry,
+                                  icona: Icons.add_circle_outline,
+                                  tooltip: 'Abilita per questa competizione',
+                                  inSalvataggio:
+                                      aggiornamentoMassivoInCorso ||
+                                      salvataggiInCorso.contains(entry.id),
+                                  onTap: () => aggiornaEntry(entry, true),
+                                ),
+                              ),
+                              if (query.isNotEmpty && risultati.isEmpty)
+                                const ListTile(
+                                  title: Text('Nessuna squadra trovata'),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+              actions: [
+                TextButton(
+                  style: TextButton.styleFrom(foregroundColor: colore),
+                  onPressed: aggiornamentoMassivoInCorso
+                      ? null
+                      : () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Chiudi'),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _rigaGestioneSquadra(
+    _CompetizioneTeamEntry entry, {
+    required IconData icona,
+    required String tooltip,
+    required bool inSalvataggio,
+    required VoidCallback onTap,
+  }) {
+    return ListTile(
+      dense: true,
+      leading: entry.nazionale != null
+          ? CircleAvatar(
+              radius: 16,
+              backgroundImage: NetworkImage(
+                CommonService.getFlagUrl(entry.nome),
+              ),
+              onBackgroundImageError: (_, _) {},
+            )
+          : SquadraLogoWidget(
+              codSquadra: entry.cod,
+              squadra: entry.squadra!,
+              size: 32,
+            ),
+      title: Text(CommonService.decodePlayerName(entry.nome)),
+      trailing: inSalvataggio
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : IconButton(tooltip: tooltip, icon: Icon(icona), onPressed: onTap),
+    );
+  }
+
   Widget buildSquadre() {
     return FutureBuilder<List<Squadra>>(
       future: _squadreCompetizioneFuture,
@@ -4185,12 +4549,48 @@ class _CompetizioneHomePageState extends State<CompetizioneHomePage>
           },
         );
 
-        if (!mostraFasceERisultati) return listaSquadre;
+        if (!mostraFasceERisultati) {
+          return Column(
+            children: [
+              if (globals.admin)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 16, top: 4),
+                    child: TextButton.icon(
+                      style: TextButton.styleFrom(
+                        foregroundColor: _competizioneColor(),
+                      ),
+                      onPressed: _mostraGestioneSquadreCompetizione,
+                      icon: const Icon(Icons.manage_search),
+                      label: const Text('Gestisci squadre'),
+                    ),
+                  ),
+                ),
+              Expanded(child: listaSquadre),
+            ],
+          );
+        }
 
         final coloreCompetizione = _competizioneColor();
 
         return Column(
           children: [
+            if (globals.admin)
+              Align(
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 16, top: 4),
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                      foregroundColor: coloreCompetizione,
+                    ),
+                    onPressed: _mostraGestioneSquadreCompetizione,
+                    icon: const Icon(Icons.manage_search),
+                    label: const Text('Gestisci squadre'),
+                  ),
+                ),
+              ),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: LiquidGlassDropdownButtonFormField<String>(
@@ -4957,13 +5357,17 @@ class _CompetizioneHomePageState extends State<CompetizioneHomePage>
 
   Future<Map<String, dynamic>> _loadPartiteWithSquadre(
     PartiteProvider partiteProvider,
-    SquadreProvider squadreProvider,
     String idGiornata,
   ) async {
+    final squadreFuture =
+        widget.competizione.id == 17 || widget.competizione.id == 18
+        ? _squadreCompetizioneFuture
+        : _squadreFuture;
+
     // Carica partite e squadre in parallelo
     final futures = await Future.wait([
       partiteProvider.fetchPartite(widget.campionato, idGiornata),
-      _squadreCompetizioneFuture,
+      squadreFuture,
     ]);
 
     final partite = futures[0] as List<Partita>;
@@ -4993,6 +5397,55 @@ class _CompetizioneHomePageState extends State<CompetizioneHomePage>
     }
 
     return {'partite': partite, 'squadre': squadre, 'andateMap': andateMap};
+  }
+
+  Squadra _findSquadraForPartita(
+    List<Squadra> squadre,
+    int idSquadra,
+    String codSquadra,
+    String nomeSquadra,
+    String campionato,
+  ) {
+    for (final squadra in squadre) {
+      if (squadra.id == idSquadra) return squadra;
+    }
+
+    final cod = codSquadra.trim().toLowerCase();
+    if (cod.isNotEmpty) {
+      for (final squadra in squadre) {
+        if (squadra.cod.trim().toLowerCase() == cod) return squadra;
+      }
+    }
+
+    return Squadra(
+      id: idSquadra,
+      nome: nomeSquadra,
+      citta: '',
+      stadio: '',
+      cod: codSquadra,
+      campionato: campionato,
+      categoria: '',
+      colori: [],
+      trofei: [],
+      formazione: Formazione(
+        titolari: [],
+        panchina: [],
+        indisponibili: [],
+        nonConvocati: [],
+        allenatore: '',
+        modulo: '',
+      ),
+      formazioneOld: Formazione(
+        titolari: [],
+        panchina: [],
+        indisponibili: [],
+        nonConvocati: [],
+        allenatore: '',
+        modulo: '',
+      ),
+      indisponibili: [],
+      competizioni: [],
+    );
   }
 
   Future<void> _verificaPartiteSalvate() async {
@@ -8432,4 +8885,22 @@ class _CompetizioneHomePageState extends State<CompetizioneHomePage>
     final brightness = primaryColor.computeLuminance();
     return brightness > 0.5 ? Colors.black : Colors.white;
   }
+}
+
+class _CompetizioneTeamEntry {
+  final String id;
+  final String nome;
+  final String cod;
+  final Squadra? squadra;
+  final Nazionale? nazionale;
+  bool abilitata;
+
+  _CompetizioneTeamEntry({
+    required this.id,
+    required this.nome,
+    required this.cod,
+    required this.abilitata,
+    this.squadra,
+    this.nazionale,
+  });
 }
